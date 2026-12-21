@@ -146,7 +146,6 @@ async function initMysql() {
     try { await connection.query(`ALTER TABLE users ADD COLUMN balance BIGINT DEFAULT 0`); } catch (_) {}
     try { await connection.query(`ALTER TABLE users ADD COLUMN spins INT DEFAULT 0`); } catch (_) {}
     try { await connection.query(`ALTER TABLE users ADD COLUMN lang VARCHAR(10) DEFAULT 'vi'`); } catch (_) {}
-    try { await connection.query(`ALTER TABLE users ADD COLUMN verified TINYINT DEFAULT 0`); await connection.query(`UPDATE users SET verified = 1`); } catch (_) {}
     try { await connection.query(`ALTER TABLE orders ADD COLUMN delivered_data TEXT`); } catch (_) {}
     try { await connection.query(`ALTER TABLE blacklist ADD COLUMN reason TEXT`); } catch (_) {}
   } finally {
@@ -239,7 +238,6 @@ function initSqlite() {
   try { sqliteDb.exec(`ALTER TABLE users ADD COLUMN balance INTEGER DEFAULT 0;`); } catch (_) {}
   try { sqliteDb.exec(`ALTER TABLE users ADD COLUMN spins INTEGER DEFAULT 0;`); } catch (_) {}
   try { sqliteDb.exec(`ALTER TABLE users ADD COLUMN lang TEXT DEFAULT 'vi';`); } catch (_) {}
-  try { sqliteDb.exec(`ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0;`); sqliteDb.exec(`UPDATE users SET verified = 1;`); } catch (_) {}
   try { sqliteDb.exec(`ALTER TABLE orders ADD COLUMN delivered_data TEXT;`); } catch (_) {}
   try { sqliteDb.exec(`ALTER TABLE blacklist ADD COLUMN reason TEXT;`); } catch (_) {}
 }
@@ -252,7 +250,7 @@ async function initDB() {
     try {
       await initMysql();
       mode = 'mysql';
-      console.log('ÃÂ°ÃÂÃÂÃÂ¦ Database: MySQL');
+      console.log('ð¦ Database: MySQL');
       return;
     } catch (err) {
       if (onlyMysql) throw err;
@@ -262,7 +260,7 @@ async function initDB() {
 
   initSqlite();
   mode = 'sqlite';
-  console.log('ÃÂ°ÃÂÃÂÃÂ¦ Database: SQLite');
+  console.log('ð¦ Database: SQLite');
 }
 
 function parsePriceTiersJson(raw) {
@@ -288,9 +286,9 @@ function hasSellerPrice(product) {
 }
 
 /**
- * LÃÂ¡ÃÂºÃÂ¥y giÃÂÃÂ¡ nÃÂ¡ÃÂ»ÃÂn ÃÂÃÂ¡p dÃÂ¡ÃÂ»ÃÂ¥ng cho ngÃÂÃÂ°ÃÂ¡ÃÂ»ÃÂi ÃÂÃÂang mua.
- * - KhÃÂÃÂ¡ch thÃÂÃÂ°ÃÂ¡ÃÂ»ÃÂng  -> product.price
- * - Seller        -> product.seller_price (nÃÂ¡ÃÂºÃÂ¿u ÃÂÃÂÃÂÃÂ£ cÃÂÃÂ i), chÃÂÃÂ°a cÃÂÃÂ i thÃÂÃÂ¬ rÃÂÃÂ¡i vÃÂ¡ÃÂ»ÃÂ giÃÂÃÂ¡ thÃÂÃÂ°ÃÂ¡ÃÂ»ÃÂng
+ * Láº¥y giÃ¡ ná»n Ã¡p dá»¥ng cho ngÆ°á»i Äang mua.
+ * - KhÃ¡ch thÆ°á»ng  -> product.price
+ * - Seller        -> product.seller_price (náº¿u ÄÃ£ cÃ i), chÆ°a cÃ i thÃ¬ rÆ¡i vá» giÃ¡ thÆ°á»ng
  */
 function getBaseUnitPrice(product, isSeller = false) {
   if (isSeller && hasSellerPrice(product)) return Number(product.seller_price);
@@ -305,7 +303,7 @@ function effectiveUnitPrice(product, quantity, isSeller = false) {
   const sorted = [...tiers].sort((a, b) => b.min - a.min);
   for (const t of sorted) {
     if (qty >= t.min) {
-      // Seller ÃÂÃÂÃÂÃÂ£ cÃÂÃÂ³ giÃÂÃÂ¡ riÃÂÃÂªng: chÃÂ¡ÃÂ»ÃÂ ÃÂÃÂn giÃÂÃÂ¡ sÃÂ¡ÃÂ»ÃÂ khi nÃÂÃÂ³ cÃÂÃÂ²n rÃÂ¡ÃÂºÃÂ» hÃÂÃÂ¡n giÃÂÃÂ¡ seller.
+      // Seller ÄÃ£ cÃ³ giÃ¡ riÃªng: chá» Än giÃ¡ sá» khi nÃ³ cÃ²n ráº» hÆ¡n giÃ¡ seller.
       if (isSeller && Number(t.price) >= base) return base;
       return Number(t.price);
     }
@@ -321,12 +319,12 @@ function getUnitPrice(product, quantity, isSeller = false) {
   return effectiveUnitPrice(product, quantity, isSeller);
 }
 
-// ========== BLACKLIST (CÃÂ¡ÃÂºÃÂ¤M NGÃÂÃÂ¯ÃÂ¡ÃÂ»ÃÂI DÃÂÃÂNG) ==========
+// ========== BLACKLIST (Cáº¤M NGÆ¯á»I DÃNG) ==========
 async function getBlacklist() {
   const rows = await queryAll('SELECT user_id, reason FROM blacklist');
   return rows.map(r => ({
     userId: String(r.user_id),
-    reason: r.reason || 'Vi phÃÂ¡ÃÂºÃÂ¡m chÃÂÃÂ­nh sÃÂÃÂ¡ch'
+    reason: r.reason || 'Vi pháº¡m chÃ­nh sÃ¡ch'
   }));
 }
 
@@ -598,7 +596,7 @@ async function updateSellerPrice(id, price) {
   await queryRun('UPDATE products SET seller_price = ? WHERE id = ?', [Number.isFinite(value) ? value : null, id]);
 }
 
-// ========== SELLER (ÃÂÃÂÃÂ¡ÃÂºÃÂ I LÃÂÃÂ / CÃÂ¡ÃÂ»ÃÂNG TÃÂÃÂC VIÃÂÃÂN) ==========
+// ========== SELLER (Äáº I LÃ / Cá»NG TÃC VIÃN) ==========
 async function getAllSellers() {
   const rows = await queryAll('SELECT user_id, name FROM sellers');
   return rows.map(r => ({
@@ -720,7 +718,7 @@ async function getTodayRevenue() {
       today_revenue: parseInt(row.today_revenue, 10) || 0
     };
   } catch (e) {
-    console.error('LÃÂ¡ÃÂ»ÃÂi tÃÂÃÂ­nh doanh thu hÃÂÃÂ´m nay:', e.message);
+    console.error('Lá»i tÃ­nh doanh thu hÃ´m nay:', e.message);
     return { today_orders: 0, today_revenue: 0 };
   }
 }
@@ -742,148 +740,9 @@ async function getRecentOrders(limit = 20) {
     product_name: row.name,
     total_price: row.total_price,
     quantity: row.quantity || 1,
-    user_name: row.first_name || 'KhÃÂÃÂ¡ch',
+    user_name: row.first_name || 'KhÃ¡ch',
     created_at: row.created_at
   }));
-}
-
-
-async function getOrdersCount() {
-  try {
-    const rows = await queryAll('SELECT COUNT(*) AS c FROM orders');
-    return parseInt(rows?.[0]?.c, 10) || 0;
-  } catch (e) {
-    console.error('LÃ¡Â»Âi ÃÂÃ¡ÂºÂ¿m ÃÂÃÂ¡n hÃÂ ng:', e.message);
-    return 0;
-  }
-}
-
-async function getOrdersPage(offset = 0, limit = 12) {
-  const safeLimit = Math.max(1, Math.min(50, parseInt(limit, 10) || 12));
-  const safeOffset = Math.max(0, parseInt(offset, 10) || 0);
-  const rows = await queryAll(
-    `SELECT o.id, o.user_id, o.status, p.name, o.total_price, o.quantity, u.first_name, o.created_at
-     FROM orders o
-     JOIN products p ON o.product_id = p.id
-     LEFT JOIN users u ON o.user_id = u.id
-     ORDER BY o.id DESC
-     LIMIT ${safeLimit} OFFSET ${safeOffset}`
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    user_id: row.user_id,
-    status: row.status,
-    product_name: row.name,
-    total_price: row.total_price,
-    quantity: row.quantity || 1,
-    user_name: row.first_name || 'KhÃÂ¡ch',
-    created_at: row.created_at
-  }));
-}
-
-/* Doanh thu cÃ¡Â»Â§a MÃ¡Â»ÂT ngÃÂ y (UTC+7) */
-async function getRevenueForDay(dayStr) {
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(dayStr || '')) ? String(dayStr) : null;
-  if (!day) return { day: null, orders: 0, revenue: 0 };
-  const start = new Date(day + 'T00:00:00+07:00').getTime();
-  const end = start + 24 * 60 * 60 * 1000;
-  const adminIds = getAdminIds();
-  let adminFilterClause = '';
-  const params = [start, end];
-  if (adminIds.length > 0) {
-    adminFilterClause = ` AND o.user_id NOT IN (${adminIds.map(() => '?').join(',')})`;
-    params.push(...adminIds);
-  }
-  try {
-    const rows = await queryAll(
-      `SELECT COUNT(*) AS c, COALESCE(SUM(o.total_price), 0) AS total
-       FROM orders o
-       WHERE o.status = 'completed' AND o.created_at >= ? AND o.created_at < ?${adminFilterClause}`,
-      params
-    );
-    const row = rows?.[0] || {};
-    return { day, orders: parseInt(row.c, 10) || 0, revenue: parseInt(row.total, 10) || 0 };
-  } catch (e) {
-    console.error('LÃ¡Â»Âi doanh thu theo ngÃÂ y:', e.message);
-    return { day, orders: 0, revenue: 0 };
-  }
-}
-
-/* Doanh thu tÃ¡Â»Â«ng ngÃÂ y trong MÃ¡Â»ÂT thÃÂ¡ng -> [{ day, orders, revenue }] */
-async function getRevenueMonth(monthStr) {
-  const month = /^\d{4}-\d{2}$/.test(String(monthStr || '')) ? String(monthStr) : null;
-  if (!month) return [];
-  const [y, m] = month.split('-').map(Number);
-  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const start = new Date(month + '-01T00:00:00+07:00').getTime();
-  const end = new Date(`${month}-${String(daysInMonth).padStart(2, '0')}T00:00:00+07:00`).getTime() + 24 * 60 * 60 * 1000;
-  const adminIds = getAdminIds();
-  let adminFilterClause = '';
-  const params = [start, end];
-  if (adminIds.length > 0) {
-    adminFilterClause = ` AND o.user_id NOT IN (${adminIds.map(() => '?').join(',')})`;
-    params.push(...adminIds);
-  }
-  try {
-    const rows = await queryAll(
-      `SELECT o.created_at, o.total_price FROM orders o
-       WHERE o.status = 'completed' AND o.created_at >= ? AND o.created_at < ?${adminFilterClause}`,
-      params
-    );
-    const bucket = new Map();
-    for (const row of rows) {
-      const ts = Number(row.created_at);
-      if (!ts) continue;
-      const d = new Date(ts + 7 * 60 * 60 * 1000);
-      const day = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
-      const cur = bucket.get(day) || { day, orders: 0, revenue: 0 };
-      cur.orders += 1;
-      cur.revenue += parseInt(row.total_price, 10) || 0;
-      bucket.set(day, cur);
-    }
-    return Array.from(bucket.values()).sort((a, b) => (a.day < b.day ? -1 : 1));
-  } catch (e) {
-    console.error('LÃ¡Â»Âi doanh thu theo thÃÂ¡ng:', e.message);
-    return [];
-  }
-}
-
-
-/* ---------- XÃÂ¡c minh ngÃÂ°Ã¡Â»Âi dÃÂ¹ng (captcha lÃ¡ÂºÂ§n ÃÂÃ¡ÂºÂ§u) ---------- */
-async function isUserVerified(userId) {
-  try {
-    const rows = await queryAll('SELECT verified FROM users WHERE id = ?', [userId]);
-    if (!rows || rows.length === 0) return false;
-    return parseInt(rows[0].verified, 10) === 1;
-  } catch (e) {
-    // fail-open: thiÃ¡ÂºÂ¿u cÃ¡Â»Ât / DB lÃ¡Â»Âi thÃÂ¬ khÃÂ´ng ÃÂÃÂ°Ã¡Â»Â£c khoÃÂ¡ ngÃÂ°Ã¡Â»Âi dÃÂ¹ng
-    return true;
-  }
-}
-
-async function setUserVerified(userId) {
-  /* Upsert: nguoi dung moi co the CHUA co row trong bang users (bam /start
-   * roi giai captcha ngay). UPDATE ... WHERE id = ? se khop 0 dong -> mat
-   * xac minh, user bi hoi captcha lai mai. Phai INSERT ... ON CONFLICT. */
-  try {
-    if (mode === 'mysql') {
-      await queryRun(
-        'INSERT INTO users (id, verified) VALUES (?, 1) ON DUPLICATE KEY UPDATE verified = 1',
-        [userId]
-      );
-    } else {
-      await queryRun(
-        'INSERT INTO users (id, verified) VALUES (?, 1) ON CONFLICT(id) DO UPDATE SET verified = 1',
-        [userId]
-      );
-    }
-    return true;
-  } catch (e) {
-    /* Bang chua co cot verified (migration loi) -> thu UPDATE, khong chan user */
-    try { await queryRun('UPDATE users SET verified = 1 WHERE id = ?', [userId]); return true; } catch (_) {}
-    console.error('Loi luu xac minh:', e.message);
-    return false;
-  }
 }
 
 async function keepAlive() {
@@ -891,7 +750,7 @@ async function keepAlive() {
     if (mode === 'mysql') await pool.query('SELECT 1');
     else if (sqliteDb) sqliteDb.prepare('SELECT 1').get();
   } catch (error) {
-    console.error('ÃÂ¢ÃÂÃÂ Database keep-alive failed:', error.message);
+    console.error('â Database keep-alive failed:', error.message);
   }
 }
 
@@ -983,7 +842,7 @@ async function getUserDepositStats(userId) {
   return { totalDeposit, monthDeposit };
 }
 
-// HÃÂ¡ÃÂ»ÃÂ trÃÂ¡ÃÂ»ÃÂ£ cÃÂ¡ÃÂ»ÃÂng dÃÂ¡ÃÂ»ÃÂn doanh sÃÂ¡ÃÂ»ÃÂ khi mua trÃÂ¡ÃÂ»ÃÂ±c tiÃÂ¡ÃÂºÃÂ¿p (vÃÂÃÂ­ hoÃÂ¡ÃÂºÃÂ·c QR) vÃÂÃÂ o top thÃÂÃÂ¡ng
+// Há» trá»£ cá»ng dá»n doanh sá» khi mua trá»±c tiáº¿p (vÃ­ hoáº·c QR) vÃ o top thÃ¡ng
 async function addDepositOrSpend(userId, amount) {
   const addAmount = parseInt(amount, 10) || 0;
   if (addAmount <= 0) return;
@@ -994,7 +853,7 @@ async function addDepositOrSpend(userId, amount) {
   );
 }
 
-// TÃÂ¡ÃÂ»ÃÂ± ÃÂÃÂÃÂ¡ÃÂ»ÃÂng reset theo thÃÂÃÂ¡ng hiÃÂ¡ÃÂ»ÃÂn tÃÂ¡ÃÂºÃÂ¡i (lÃÂ¡ÃÂ»ÃÂc tÃÂ¡ÃÂ»ÃÂ« ngÃÂÃÂ y 1 hÃÂÃÂ ng thÃÂÃÂ¡ng, loÃÂ¡ÃÂºÃÂ¡i trÃÂ¡ÃÂ»ÃÂ« Admin)
+// Tá»± Äá»ng reset theo thÃ¡ng hiá»n táº¡i (lá»c tá»« ngÃ y 1 hÃ ng thÃ¡ng, loáº¡i trá»« Admin)
 async function getTopDeposits(limit = 10) {
   const safeLimit = Math.max(1, parseInt(limit, 10) || 10);
   const now = new Date();
@@ -1022,195 +881,10 @@ async function getTopDeposits(limit = 10) {
 
   return rows.map((r) => ({
     id: r.id,
-    name: r.first_name || 'KhÃÂÃÂ¡ch',
+    name: r.first_name || 'KhÃ¡ch',
     username: r.username || '',
     total: parseInt(r.total_deposited, 10) || 0
   }));
-}
-
-/* ==================================================================
- * TRA Cá»¨U / QUáº¢N LÃ Má»T NGÆ¯á»I DÃNG (admin tÃ¬m user)
- * ------------------------------------------------------------------ */
-
-/* created_at khÃ¡c nhau tuá»³ engine:
- *  - SQLite: "YYYY-MM-DD HH:MM:SS" (giá» UTC, do CURRENT_TIMESTAMP)
- *  - MySQL : tráº£ vá» object Date
- *  - orders/deposits: sá» ms (BIGINT)
- * ÄÆ°a háº¿t vá» ms Äá» tÃ­nh "ÄÃ£ dÃ¹ng bot bao nhiÃªu ngÃ y" cho chÃ­nh xÃ¡c. */
-function toTimestampMs(value) {
-  if (value === null || value === undefined || value === '') return 0;
-  if (value instanceof Date) {
-    const t = value.getTime();
-    return Number.isFinite(t) ? t : 0;
-  }
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) return 0;
-    return value < 1e12 ? Math.round(value * 1000) : Math.round(value);
-  }
-  const s = String(value).trim();
-  if (!s) return 0;
-  if (/^\d+(\.\d+)?$/.test(s)) {
-    const n = Number(s);
-    return n < 1e12 ? Math.round(n * 1000) : Math.round(n);
-  }
-  const iso = s.includes('T') ? s : s.replace(' ', 'T');
-  const hasTz = /([zZ]|[+-]\d{2}:?\d{2})$/.test(iso);
-  const parsed = Date.parse(hasTz ? iso : iso + 'Z');
-  if (Number.isFinite(parsed)) return parsed;
-  const fallback = Date.parse(s);
-  return Number.isFinite(fallback) ? fallback : 0;
-}
-
-async function getUserById(userId) {
-  const rows = await queryAll(
-    'SELECT id, first_name, username, balance, spins, lang, created_at FROM users WHERE id = ?',
-    [userId]
-  );
-  if (!rows || rows.length === 0) return null;
-  const r = rows[0];
-  return {
-    id: String(r.id),
-    first_name: r.first_name || '',
-    username: r.username || '',
-    balance: parseInt(r.balance, 10) || 0,
-    spins: parseInt(r.spins, 10) || 0,
-    lang: r.lang || 'vi',
-    created_at_ms: toTimestampMs(r.created_at)
-  };
-}
-
-/* TÃ¬m gáº§n ÄÃºng: UID (chuá»i sá»), @username, tÃªn hiá»n thá» */
-async function findUsersByKeyword(keyword, limit = 12) {
-  const kw = String(keyword || '').trim().replace(/^@/, '');
-  if (!kw) return [];
-  const safeLimit = Math.max(1, Math.min(50, parseInt(limit, 10) || 12));
-  const like = '%' + kw + '%';
-  let rows;
-  if (/^\d+$/.test(kw)) {
-    rows = await queryAll(
-      `SELECT id, first_name, username, balance, created_at FROM users
-       WHERE CAST(id AS CHAR) LIKE ? OR username LIKE ? OR first_name LIKE ?
-       ORDER BY id DESC LIMIT ?`,
-      [like, like, like, safeLimit]
-    );
-  } else {
-    rows = await queryAll(
-      `SELECT id, first_name, username, balance, created_at FROM users
-       WHERE username LIKE ? OR first_name LIKE ?
-       ORDER BY id DESC LIMIT ?`,
-      [like, like, safeLimit]
-    );
-  }
-  return (rows || []).map((r) => ({
-    id: String(r.id),
-    first_name: r.first_name || '',
-    username: r.username || '',
-    balance: parseInt(r.balance, 10) || 0,
-    created_at_ms: toTimestampMs(r.created_at)
-  }));
-}
-
-/* Lá»ch sá»­ náº¡p gáº§n nháº¥t (má»i tráº¡ng thÃ¡i, má»i nháº¥t trÆ°á»c) */
-async function getUserDepositHistory(userId, limit = 40) {
-  const safeLimit = Math.max(1, Math.min(200, parseInt(limit, 10) || 40));
-  const rows = await queryAll(
-    `SELECT id, amount, content, status, created_at FROM deposits
-     WHERE user_id = ? ORDER BY id DESC LIMIT ?`,
-    [userId, safeLimit]
-  );
-  return (rows || []).map((r) => ({
-    id: r.id,
-    amount: parseInt(r.amount, 10) || 0,
-    content: r.content || '',
-    status: r.status || 'pending',
-    created_at_ms: toTimestampMs(r.created_at)
-  }));
-}
-
-/* Tá»ng há»£p náº¡p: chá» tÃ­nh 'completed' vÃ o tá»ng, pending tÃ¡ch riÃªng.
- * 'DIRECT_SPEND' lÃ  ÄÆ¡n mua tráº£ trá»±c tiáº¿p (khÃ´ng pháº£i náº¡p vÃ­) -> Äáº¿m riÃªng,
- * Äá» "Sá» Láº¦N Náº P" khÃ´ng bá» Äá»i lÃªn so vá»i thá»±c táº¿. */
-async function getUserDepositSummary(userId) {
-  const rows = await queryAll(
-    `SELECT status, content, COUNT(*) AS cnt, COALESCE(SUM(amount), 0) AS total
-     FROM deposits WHERE user_id = ? GROUP BY status, content`,
-    [userId]
-  );
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const monthRows = await queryAll(
-    "SELECT COALESCE(SUM(amount), 0) AS total_month FROM deposits WHERE user_id = ? AND status = 'completed' AND created_at >= ?",
-    [userId, startOfMonth]
-  );
-
-  let total = 0;
-  let topupCount = 0;
-  let directCount = 0;
-  let pendingCount = 0;
-  let pendingTotal = 0;
-  (rows || []).forEach((r) => {
-    const cnt = parseInt(r.cnt, 10) || 0;
-    const sum = parseInt(r.total, 10) || 0;
-    if (r.status === 'completed') {
-      total += sum;
-      if (String(r.content) === 'DIRECT_SPEND') directCount += cnt;
-      else topupCount += cnt;
-    } else if (r.status === 'pending') {
-      pendingCount += cnt;
-      pendingTotal += sum;
-    }
-  });
-
-  return {
-    total,
-    month: parseInt(monthRows?.[0]?.total_month, 10) || 0,
-    count: topupCount + directCount,
-    topupCount,
-    directCount,
-    pendingCount,
-    pendingTotal
-  };
-}
-
-/* ÄÆ¡n ÄÃ£ mua (chá» ÄÆ¡n completed) */
-async function getUserOrderStats(userId) {
-  const rows = await queryAll(
-    `SELECT COUNT(*) AS cnt, COALESCE(SUM(total_price), 0) AS total, MAX(created_at) AS last_at
-     FROM orders WHERE user_id = ? AND status = 'completed'`,
-    [userId]
-  );
-  const r = (rows && rows[0]) || {};
-  return {
-    count: parseInt(r.cnt, 10) || 0,
-    total: parseInt(r.total, 10) || 0,
-    last_ms: toTimestampMs(r.last_at)
-  };
-}
-
-/* Láº§n hoáº¡t Äá»ng cuá»i: max(ÄÆ¡n hÃ ng, giao dá»ch náº¡p, ngÃ y táº¡o tÃ i khoáº£n) */
-async function getUserLastActivity(userId, createdAtMs = 0) {
-  const depRows = await queryAll('SELECT MAX(created_at) AS last_at FROM deposits WHERE user_id = ?', [userId]);
-  const ordRows = await queryAll('SELECT MAX(created_at) AS last_at FROM orders WHERE user_id = ?', [userId]);
-  const a = toTimestampMs(depRows?.[0]?.last_at);
-  const b = toTimestampMs(ordRows?.[0]?.last_at);
-  return Math.max(a, b, toTimestampMs(createdAtMs));
-}
-
-/* Cá»ng / trá»« sá» dÆ° theo chÃªnh lá»ch (admin báº¥m +500.000 / -500.000).
- * delta > 0: cá»ng; delta < 0: trá»«, khÃ´ng cho Ã¢m vÃ­.
- * Tráº£ vá» { ok, reason, before, balance, applied } */
-async function adjustUserBalance(userId, delta) {
-  const applied = Math.trunc(Number(delta));
-  const before = await getUserBalance(userId);
-  if (!Number.isFinite(applied) || applied === 0) {
-    return { ok: false, reason: 'bad_amount', before, balance: before, applied: 0 };
-  }
-  if (applied < 0 && before + applied < 0) {
-    return { ok: false, reason: 'insufficient', before, balance: before, applied };
-  }
-  await queryRun('UPDATE users SET balance = balance + ? WHERE id = ?', [applied, userId]);
-  const balance = await getUserBalance(userId);
-  return { ok: true, reason: 'ok', before, balance, applied };
 }
 
 module.exports = {
@@ -1238,8 +912,6 @@ module.exports = {
   getOrdersByUser,
   getPendingOrders,
   saveUser,
-  isUserVerified,
-  setUserVerified,
   getAllUsers,
   updateProduct,
   updatePriceTiers,
@@ -1254,10 +926,6 @@ module.exports = {
   getRevenue,
   getTodayRevenue,
   getRecentOrders,
-  getOrdersCount,
-  getOrdersPage,
-  getRevenueForDay,
-  getRevenueMonth,
   keepAlive,
   calculatePrice,
   getUnitPrice,
@@ -1278,13 +946,5 @@ module.exports = {
   getTopDeposits,
   getBlacklist,
   addToBlacklist,
-  removeFromBlacklist,
-  getUserById,
-  findUsersByKeyword,
-  getUserDepositHistory,
-  getUserDepositSummary,
-  getUserOrderStats,
-  getUserLastActivity,
-  adjustUserBalance,
-  toTimestampMs
+  removeFromBlacklist
 };
